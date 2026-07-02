@@ -1,0 +1,11 @@
+# 协议知识中心配置
+
+specs_dir: "src/ias/knowledge/protocol_center/specs"
+
+# 内置协议
+built_in:
+  - modbus_tcp
+  - modbus_rtu
+
+# 生成器输出目录（相对于 workspace）
+output_dir: "protocol"

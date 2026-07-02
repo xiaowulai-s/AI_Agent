@@ -1,0 +1,34 @@
+name: modbus_tcp
+version: "1.0"
+transport: tcp
+description: "Modbus TCP 协议（MBAP Header + PDU）"
+frame_format: "Transaction(2B) + Protocol(2B) + Length(2B) + Unit(1B) + PDU"
+
+fields:
+  - name: transaction_id
+    offset: 0
+    length: 2
+    type: uint16
+    byte_order: big
+  - name: protocol_id
+    offset: 2
+    length: 2
+    type: uint16
+    byte_order: big
+  - name: length
+    offset: 4
+    length: 2
+    type: uint16
+    byte_order: big
+  - name: unit_id
+    offset: 6
+    length: 1
+    type: uint8
+    byte_order: big
+  - name: function_code
+    offset: 7
+    length: 1
+    type: uint8
+    byte_order: big
+
+crc_config: {}

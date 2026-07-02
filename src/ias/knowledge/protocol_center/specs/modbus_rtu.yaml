@@ -1,0 +1,21 @@
+name: modbus_rtu
+version: "1.0"
+transport: rtu
+description: "Modbus RTU 协议（Slave ID + Function Code + Data + CRC16）"
+frame_format: "Slave(1B) + Func(1B) + Data + CRC(2B)"
+
+fields:
+  - name: slave_id
+    offset: 0
+    length: 1
+    type: uint8
+    byte_order: big
+  - name: function_code
+    offset: 1
+    length: 1
+    type: uint8
+    byte_order: big
+
+crc_config:
+  algorithm: modbus
+  polynomial: "0xA001"

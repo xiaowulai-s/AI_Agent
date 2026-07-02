@@ -1,0 +1,69 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ias"
+version = "1.0.0"
+description = "Industrial AI Agent Studio - 工业级 AI Agent 开发平台"
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+license = { text = "MIT" }
+authors = [{ name = "IAS" }]
+keywords = ["industrial", "ai-agent", "pyside6", "modbus", "llm"]
+dependencies = [
+    "pydantic>=2.6",
+    "httpx[http2]>=0.27",
+    "pyyaml>=6.0",
+    "watchfiles>=0.21",
+    "jinja2>=3.1",
+    "typer>=0.12",
+    "prompt_toolkit>=3.0",
+    "pymodbus>=3.6",
+    "pyserial>=3.5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.4",
+    "black>=24.0",
+    "mypy>=1.10",
+]
+gui = ["PySide6>=6.6"]
+vector = ["chromadb>=0.5"]
+
+[project.scripts]
+ias = "ias.interface.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ias"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"src/ias/knowledge/project_center/templates" = "ias/knowledge/project_center/templates"
+"src/ias/knowledge/protocol_center/specs" = "ias/knowledge/protocol_center/specs"
+"src/ias/prompts/templates" = "ias/prompts/templates"
+"config" = "ias/_config_defaults"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = false
+ignore_missing_imports = true

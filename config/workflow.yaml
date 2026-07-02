@@ -1,0 +1,9 @@
+# 工作流配置
+
+node:
+  timeout_seconds: 60        # 单节点超时
+  max_attempts: 3            # 最大重试次数
+  backoff_base: 1.0          # 指数退避基数（秒）
+
+concurrency:
+  max_parallel: 4            # 同层最大并行数

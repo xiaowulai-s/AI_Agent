@@ -1,0 +1,21 @@
+id: architect
+version: "1.0"
+description: "架构设计 Prompt：分析需求输出项目变量"
+required_vars:
+  - requirement
+template: |
+  你是工业软件架构师。分析以下需求并输出项目变量，供工程模板渲染使用。
+
+  需求: {{ requirement }}
+
+  输出 JSON，严格遵循格式:
+  {
+    "project_name": "snake_case 项目名",
+    "template": "pyside6_basic",
+    "app_title": "应用标题（简短描述）",
+    "description": "详细的功能描述（用于生成特定UI）",
+    "use_modbus": true/false,
+    "author": "作者名"
+  }
+
+  重要：只输出纯 JSON 对象，不要任何其他文字、标记或格式。不要使用 markdown 代码块，直接输出 JSON。

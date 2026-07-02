@@ -1,0 +1,36 @@
+name: pyside6_basic
+version: "1.0"
+description: "PySide6 空窗口工程模板"
+
+variables:
+  - name: project_name
+    description: "项目目录名（snake_case）"
+    default: "my_app"
+    required: true
+  - name: app_title
+    description: "窗口标题"
+    default: "Industrial App"
+    required: true
+  - name: author
+    description: "作者"
+    default: "IAS"
+    required: false
+  - name: description
+    description: "项目功能描述（用于生成特定UI）"
+    default: ""
+    required: false
+
+dependencies:
+  - PySide6>=6.6
+
+files:
+  - main.py.j2
+  - requirements.txt.j2
+  - README.md.j2
+  - config/app.yaml.j2
+
+skeleton_dirs:
+  - ui
+  - services
+  - config
+  - tests

@@ -1,0 +1,34 @@
+id: planner
+version: "1.0"
+description: "任务规划 Prompt：把需求拆解为任务树"
+required_vars:
+  - requirement
+template: |
+  你是工业软件架构师。请把以下需求拆解为可执行的任务树。
+
+  需求: {{ requirement }}
+
+  可用 Agent 角色:
+  - generator: 创建项目骨架、落盘
+  - ui: 生成 PySide6 主程序与界面
+  - protocol: 生成通信协议解析器与 CRC 校验
+  - database: 生成数据库 schema
+
+  输出 JSON，严格遵循格式:
+  {
+    "tasks": [
+      {
+        "id": "t1",
+        "title": "任务标题",
+        "description": "任务说明",
+        "agent": "generator",
+        "dependencies": []
+      }
+    ]
+  }
+
+  要求:
+  1. 任务按依赖排序，首个任务无依赖
+  2. dependencies 填上游 task id
+  3. 最后一个任务应为 generator 负责的落盘
+  4. 只输出 JSON，不要其他文字

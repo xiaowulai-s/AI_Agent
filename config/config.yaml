@@ -1,0 +1,27 @@
+# IAS 全局配置
+# 路径相对于项目根目录，支持 ${PROJECT_ROOT} 占位
+
+app:
+  name: "Industrial AI Agent Studio"
+  version: "0.1.0"
+  # 离线模式：强制使用 MockProvider，不发起任何网络请求
+  offline: false
+
+paths:
+  # 数据目录（SQLite / Chroma 持久化）
+  data_dir: "data"
+  # 日志目录（按天滚动）
+  log_dir: "logs"
+  # 生成的工业项目输出目录
+  workspace_dir: "workspace"
+  # 配置目录
+  config_dir: "config"
+
+logging:
+  level: "INFO"            # DEBUG | INFO | WARNING | ERROR | CRITICAL
+  console: true            # 是否输出到控制台
+  file:
+    enabled: true
+    when: "midnight"       # 按天滚动
+    backup_count: 14       # 保留 14 天
+    encoding: "utf-8"

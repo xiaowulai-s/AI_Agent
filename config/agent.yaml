@@ -1,0 +1,17 @@
+# Agent 注册表与权限配置
+# class: Agent 类的完整导入路径
+# tools: 该 Agent 允许调用的工具名列表（白名单）
+
+agents:
+  master:
+    class: "ias.agents.builtin.master.MasterAgent"
+    tools: ["filesystem"]
+  architect:
+    class: "ias.agents.builtin.architect_agent.ArchitectAgent"
+    tools: []
+  generator:
+    class: "ias.agents.builtin.generator_agent.GeneratorAgent"
+    tools: ["filesystem"]
+
+# 默认权限策略：未在 agents 中列出的 caller 默认允许所有工具（开发友好）
+default_policy: "allow_all"

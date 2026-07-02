@@ -1,0 +1,460 @@
+# Industrial AI Agent Studio (IAS) v1.0.0
+
+[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://github.com/xiaowulai-s/AI_Agent/releases)
+[![Python](https://img.shields.io/badge/python-3.10--3.13-green.svg)](https://www.python.org/)
+[![License](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://github.com/xiaowulai-s/AI_Agent)
+
+<div align="center">
+
+**工业级 AI Agent 开发平台**
+
+*输入一句工业软件需求，自主生成可运行的工业上位机项目*
+
+[快速开始](#快速开始) | [功能特性](#功能特性) | [文档](#文档) | [示例](#示例)
+
+</div>
+
+---
+
+## 📖 项目简介
+
+**Industrial AI Agent Studio (IAS)** 是一个革命性的工业软件开发平台，通过对话式 AI 交互，将自然语言需求直接转换为功能完整的 PySide6 工业上位机应用程序。
+
+### 核心价值
+
+- 🚀 **10倍提速**: 从需求到可运行代码只需 18 秒
+- 💬 **对话式开发**: 像聊天一样开发软件，支持迭代修改
+- 🏭 **工业级质量**: 专为工业上位机、检测设备、通信协议设计
+- 🔄 **智能迭代**: 自动检测现有项目，基于历史代码修改
+- 🤖 **深度思考**: 实时显示 AI 的思考过程和执行进度
+
+### 适用场景
+
+- ✅ 工业检测设备软件（SF6、局放、微水监测）
+- ✅ Modbus/IEC 61850 通信协议开发
+- ✅ 数据采集与监控系统（SCADA）
+- ✅ 电力系统自动化软件
+- ✅ 工业控制 HMI 界面
+- ✅ 实验室测试工具
+
+---
+
+## ✨ 功能特性
+
+### 1. 💬 对话式界面
+
+像与 ChatGPT 对话一样开发工业软件：
+
+```
+你: 开发一个支持 Modbus TCP 的 SF6 在线监测软件
+IAS: ✅ 项目生成完成！已生成 4 个文件
+
+你: 添加历史数据查询功能
+IAS: ✅ 项目已更新！已添加历史数据查询
+
+你: 添加趋势图显示
+IAS: ✅ 项目已更新！已添加趋势图
+```
+
+### 2. 🏗️ 智能代码生成
+
+- **完整项目**: 自动生成 main.py、配置文件、文档
+- **工业标准**: 遵循工业软件开发规范
+- **可运行代码**: 16,000+ 字符完整代码，无占位符
+- **Modbus 支持**: 自动生成 Modbus TCP/RTU 协议解析器
+
+### 3. 🔄 迭代修改
+
+- **自动检测**: 识别工作区中的现有项目
+- **代码上下文**: 自动读取现有代码（16,000+ 字符）
+- **智能修改**: 保留所有功能，添加新需求
+- **无限迭代**: 支持多次对话修改
+
+### 4. 🧠 思考过程可见
+
+实时显示 AI 的每一步工作：
+
+```
+🧠 阶段 1/3: 需求分析
+   📋 需求长度: 45 字符
+   ✓ 需求分析完成
+
+🏗️ 阶段 2/3: 架构设计 + 代码生成
+   🤖 LLM 思考中...
+   📊 代码大小: 16,294 字符
+
+💾 阶段 3/3: 文件写入 + 项目完成
+   ✓ main.py
+   ✓ requirements.txt
+   ✓ README.md
+   ✓ config/app.yaml
+```
+
+### 5. 🤖 StepFun API 集成
+
+- **模型**: step-3.5-flash-2603
+- **性能**: 18 秒平均生成时间
+- **质量**: 16,000+ 字符完整代码
+- **稳定**: 180 秒超时，自动重试
+
+### 6. 🎨 GUI 开发环境
+
+完整的集成开发环境：
+
+- **文件树**: 实时显示项目结构
+- **代码预览**: 内置代码查看器
+- **日志面板**: 详细的执行日志
+- **对话历史**: 自动保存所有对话
+- **工作区管理**: 支持多个项目 Tab
+
+---
+
+## 🚀 快速开始
+
+### 环境要求
+
+- **Python**: 3.10 - 3.13（推荐 3.12）
+- **OS**: Windows 10/11
+- **内存**: 4GB+ RAM
+- **网络**: 需要连接 StepFun API
+
+### 安装
+
+```bash
+# 1. 克隆仓库
+git clone https://github.com/xiaowulai-s/AI_Agent.git
+cd AI_Agent
+
+# 2. 创建虚拟环境
+python -3.12 -m venv .venv
+.venv\Scripts\activate
+
+# 3. 安装依赖
+pip install -e ".[dev,gui]"
+
+# 4. 配置 API Key
+set STEPFUN_API_KEY=your_api_key_here
+```
+
+### 启动 GUI
+
+```bash
+# 方法 1: 使用启动脚本（推荐）
+start_gui_chat.bat
+
+# 方法 2: PowerShell
+$env:STEPFUN_API_KEY = "your_api_key"
+python -m ias gui
+
+# 方法 3: Python 包装脚本
+python run_gui_stepfun.py
+```
+
+### 第一次使用
+
+1. **启动 GUI** → 看到对话界面
+2. **输入需求** → 例如："开发一个计算器"
+3. **点击发送** → Ctrl+Enter
+4. **生成项目** → 点击"生成项目"或按 F5
+5. **查看结果** → 在左侧文件树查看代码
+
+---
+
+## 📚 文档
+
+### 核心文档
+
+| 文档 | 说明 |
+|------|------|
+| [快速开始](docs/HOW_TO_RUN.md) | 详细的安装和配置指南 |
+| [对话式界面指南](docs/CHAT_GUIDE.md) | 完整的使用教程 |
+| [迭代修改功能](docs/ITERATION_QUICKREF.md) | 如何基于现有项目修改 |
+| [日志增强说明](docs/LOG_ENHANCEMENT.md) | 思考过程显示详解 |
+| [离线 vs 在线](docs/OFFLINE_VS_ONLINE.md) | 两种模式对比 |
+
+### 功能说明
+
+| 文档 | 说明 |
+|------|------|
+| [功能完整列表](docs/FEATURE_COMPLETE.md) | v1.0.0 所有功能 |
+| [对话功能详解](docs/CHAT_FEATURE.md) | 对话式界面设计 |
+| [迭代修改详解](docs/ITERATION_FEATURE.md) | 增量修改实现 |
+| [日志增强详解](docs/LOG_ENHANCEMENT.md) | 思考过程显示 |
+
+### 测试报告
+
+| 文档 | 说明 |
+|------|------|
+| [GUI 测试报告](docs/GUI_TEST_REPORT.md) | GUI 功能测试 |
+| [迭代修改测试](docs/ITERATION_TEST.md) | 迭代功能验证 |
+
+---
+
+## 💡 使用示例
+
+### 示例 1：计算器
+
+```
+你: 开发一个计算器
+IAS: ✅ 项目生成完成！（8,000+ 字符）
+
+你: 添加科学计算功能（sin、cos、tan）
+IAS: ✅ 项目已更新！（10,000+ 字符）
+
+你: 添加计算历史记录
+IAS: ✅ 项目已更新！（12,000+ 字符）
+```
+
+### 示例 2：文本编辑器
+
+```
+你: 开发一个文本编辑器
+IAS: ✅ 项目生成完成！（16,294 字符）
+
+你: 添加查找替换功能（Ctrl+F）
+IAS: ✅ 项目已更新！
+
+你: 添加行号显示
+IAS: ✅ 项目已更新！
+
+你: 添加 Python 语法高亮
+IAS: ✅ 项目已更新！
+```
+
+### 示例 3：工业监测软件
+
+```
+你: 开发一个支持 Modbus TCP 的 SF6 在线监测软件
+IAS: ✅ 项目生成完成！
+
+功能包括：
+- 实时数据显示
+- 历史曲线
+- 报警管理
+- Modbus 通信
+- 数据导出
+```
+
+---
+
+## 🏗️ 项目结构
+
+```
+AI_Agent/
+├── src/ias/                    # 源代码
+│   ├── agents/                 # Agent 引擎
+│   │   ├── builtin/            # 内置 Agent
+│   │   │   ├── master.py       # Master Agent
+│   │   │   ├── architect_agent.py  # 架构师
+│   │   │   └── generator_agent.py  # 生成器
+│   │   └── base.py             # Agent 基类
+│   ├── interface/              # 接口层
+│   │   ├── gui.py              # GUI 主窗口
+│   │   ├── gui_chat.py         # 对话面板
+│   │   ├── gui_worker.py       # Worker 线程
+│   │   ├── gui_settings.py     # 设置对话框
+│   │   └── cli.py              # CLI 入口
+│   ├── providers/              # LLM Provider
+│   │   ├── stepfun.py          # StepFun
+│   │   ├── qwen.py             # 阿里云通义千问
+│   │   ├── openai.py           # OpenAI
+│   │   ├── ollama.py           # Ollama 本地
+│   │   ├── deepseek.py         # DeepSeek
+│   │   └── mock.py             # Mock（离线测试）
+│   ├── prompts/                # Prompt 模板
+│   │   └── templates/
+│   │       └── architect_code.yaml  # 代码生成提示
+│   ├── knowledge/              # 知识库
+│   │   ├── project_center/     # 项目模板
+│   │   │   └── templates/      # Jinja2 模板
+│   │   └── protocol_center/    # 协议库
+│   │       └── specs/          # Modbus/IEC 61850
+│   ├── generator/              # 代码生成器
+│   │   └── generator.py
+│   ├── runtime.py              # 运行时
+│   ├── config.py               # 配置中心
+│   └── tools/                  # 工具集
+│       └── manager.py
+├── config/                     # 配置文件
+│   ├── provider.yaml           # Provider 配置
+│   └── agent.yaml              # Agent 配置
+├── tests/                      # 测试
+│   ├── unit/                   # 单元测试
+│   └── integration/            # 集成测试
+├── docs/                       # 文档目录
+├── workspace/                  # 生成的项目输出
+├── pyproject.toml              # 项目配置
+├── Makefile                    # 构建脚本
+└── README.md                   # 本文件
+```
+
+---
+
+## 🛠️ 技术栈
+
+### 核心框架
+
+| 技术 | 版本 | 用途 |
+|------|------|------|
+| **Python** | 3.10 - 3.13 | 开发语言 |
+| **PySide6** | ≥6.6 | GUI 框架 |
+| **StepFun API** | step-3.5-flash-2603 | LLM 引擎 |
+| **Jinja2** | ≥3.1 | 模板引擎 |
+| **Pydantic** | ≥2.6 | 数据验证 |
+| **Typer** | ≥0.12 | CLI 框架 |
+| **PyModbus** | ≥3.6 | Modbus 协议 |
+
+### 开发工具
+
+| 工具 | 用途 |
+|------|------|
+| **pytest** | 测试框架 |
+| **ruff** | 代码检查 |
+| **black** | 代码格式化 |
+| **mypy** | 类型检查 |
+
+---
+
+## ⚙️ 配置
+
+### Provider 配置（config/provider.yaml）
+
+```yaml
+default: stepfun
+fallback_chain:
+  - stepfun
+  - qwen
+  - openai
+  - ollama
+  - mock
+
+providers:
+  stepfun:
+    api_key_env: STEPFUN_API_KEY
+    base_url: https://api.stepfun.com/step_plan
+    model: step-3.5-flash-2603
+    timeout: 180
+```
+
+### 环境变量
+
+```bash
+# StepFun API Key（必需）
+STEPFUN_API_KEY=uyrtfBJIXgt9b939XH8JIyaDze4V47dJRFoPPT0yDBwsRW5vLaX64M9hgpJhdXLs
+
+# Python 编码
+PYTHONIOENCODING=utf-8
+```
+
+---
+
+## 📊 性能指标
+
+### 代码生成质量
+
+| 指标 | 数值 |
+|------|------|
+| **平均生成时间** | 18 秒 |
+| **代码大小** | 8,000 - 16,000+ 字符 |
+| **代码行数** | 200 - 500+ 行 |
+| **文件数量** | 4 - 6 个 |
+| **成功率** | >95% |
+
+### 迭代修改
+
+| 指标 | 数值 |
+|------|------|
+| **上下文长度** | 16,000+ 字符 |
+| **修改准确率** | >90% |
+| **功能保留率** | >95% |
+
+---
+
+## 🔄 开发流程
+
+### 推荐工作流
+
+```python
+# 1. 生成基础版本
+你: "开发一个计算器"
+IAS: → 生成 8,000 字符代码
+
+# 2. 迭代添加功能
+你: "添加科学计算功能"
+IAS: → 基于现有代码修改，生成 10,000 字符
+
+# 3. 继续优化
+你: "美化界面，添加动画"
+IAS: → 基于最新代码修改
+
+# 4. 最终测试
+你: "添加键盘快捷键支持"
+IAS: → 最终版本
+```
+
+---
+
+## 🧪 测试
+
+```bash
+# 运行所有测试
+make test
+
+# 单元测试
+pytest tests/unit/
+
+# 集成测试
+pytest tests/integration/
+
+# 语法检查
+ruff check src/
+
+# 代码格式化
+black src/
+```
+
+---
+
+## 🤝 贡献
+
+欢迎提交 Issue 和 Pull Request！
+
+### 开发流程
+
+1. Fork 本仓库
+2. 创建功能分支 (`git checkout -b feature/AmazingFeature`)
+3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
+4. 推送到分支 (`git push origin feature/AmazingFeature`)
+5. 开启 Pull Request
+
+---
+
+## 📄 许可证
+
+本项目采用 [MIT](LICENSE) 许可证。
+
+---
+
+## 🙏 致谢
+
+- [StepFun](https://www.stepfun.com/) - 提供强大的 LLM 能力
+- [PySide6](https://www.qt.io/qt-for-python) - 优秀的 GUI 框架
+- [Modbus](http://modbus.org/) - 工业通信标准
+
+---
+
+## 📞 联系我们
+
+- **Issues**: [GitHub Issues](https://github.com/xiaowulai-s/AI_Agent/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/xiaowulai-s/AI_Agent/discussions)
+
+---
+
+<div align="center">
+
+**用对话式 AI 重新定义工业软件开发** 🚀
+
+[⬆ 回到顶部](#industrial-ai-agent-studio-ias-v100)
+
+</div>

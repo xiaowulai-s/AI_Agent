@@ -1,0 +1,184 @@
+"""{{ app_title }} —— 由 IAS 自动生成的 PySide6 工程。"""
+
+import sys
+from pathlib import Path
+{% if description and ('五子棋' in description or 'gomoku' in description.lower()) %}
+from PySide6.QtCore import Qt, QPoint
+from PySide6.QtGui import QPainter, QColor, QPen, QBrush
+from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
+                               QHBoxLayout, QPushButton, QLabel, QMessageBox)
+{% else %}
+from PySide6.QtWidgets import QApplication, QLabel, QMainWindow
+{% endif %}
+
+
+class MainWindow(QMainWindow):
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("{{ app_title }}")
+        self.resize(800, 600)
+        {% if description and ('五子棋' in description or 'gomoku' in description.lower()) %}
+        self.board_size = 15
+        self.cell_size = 35
+        self.margin = 40
+        self.board = [[0] * self.board_size for _ in range(self.board_size)]
+        self.current_player = 1  # 1 = 黑棋, 2 = 白棋
+        self.game_over = False
+        self._setup_ui()
+        {% else %}
+        label = QLabel("{{ app_title }}", self)
+        self.setCentralWidget(label)
+        {% endif %}
+    {% if description and ('五子棋' in description or 'gomoku' in description.lower()) %}
+
+    def _setup_ui(self) -> None:
+        central_widget = QWidget()
+        self.setCentralWidget(central_widget)
+        layout = QVBoxLayout(central_widget)
+
+        # 状态标签
+        self.status_label = QLabel("当前玩家: 黑棋")
+        self.status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.status_label.setStyleSheet("font-size: 18px; font-weight: bold; padding: 10px;")
+        layout.addWidget(self.status_label)
+
+        # 棋盘
+        self.board_widget = BoardWidget(self)
+        layout.addWidget(self.board_widget)
+
+        # 控制按钮
+        btn_layout = QHBoxLayout()
+        self.restart_btn = QPushButton("重新开始")
+        self.restart_btn.clicked.connect(self.restart_game)
+        self.restart_btn.setStyleSheet("font-size: 14px; padding: 8px;")
+        btn_layout.addWidget(self.restart_btn)
+        btn_layout.addStretch()
+        layout.addLayout(btn_layout)
+
+    def restart_game(self) -> None:
+        self.board = [[0] * self.board_size for _ in range(self.board_size)]
+        self.current_player = 1
+        self.game_over = False
+        self.status_label.setText("当前玩家: 黑棋")
+        self.board_widget.update()
+
+    def place_piece(self, row: int, col: int) -> bool:
+        if self.game_over or self.board[row][col] != 0:
+            return False
+
+        self.board[row][col] = self.current_player
+        self.board_widget.update()
+
+        if self.check_win(row, col):
+            winner = "黑棋" if self.current_player == 1 else "白棋"
+            self.status_label.setText(f"{winner}获胜!")
+            self.game_over = True
+            QMessageBox.information(self, "游戏结束", f"恭喜 {winner} 获胜!")
+            return True
+
+        self.current_player = 3 - self.current_player
+        player = "黑棋" if self.current_player == 1 else "白棋"
+        self.status_label.setText(f"当前玩家: {player}")
+        return True
+
+    def check_win(self, row: int, col: int) -> bool:
+        directions = [(0, 1), (1, 0), (1, 1), (1, -1)]
+        player = self.board[row][col]
+
+        for dr, dc in directions:
+            count = 1
+            # 正向查找
+            r, c = row + dr, col + dc
+            while 0 <= r < self.board_size and 0 <= c < self.board_size and self.board[r][c] == player:
+                count += 1
+                r += dr
+                c += dc
+            # 反向查找
+            r, c = row - dr, col - dc
+            while 0 <= r < self.board_size and 0 <= c < self.board_size and self.board[r][c] == player:
+                count += 1
+                r -= dr
+                c -= dc
+            if count >= 5:
+                return True
+        return False
+
+    class BoardWidget(QWidget):
+        """棋盘绘制组件"""
+        def __init__(self, main_window: MainWindow):
+            super().__init__()
+            self.main = main_window
+            self.setMinimumSize(
+                main_window.margin * 2 + main_window.cell_size * (main_window.board_size - 1),
+                main_window.margin * 2 + main_window.cell_size * (main_window.board_size - 1)
+            )
+
+        def paintEvent(self, event) -> None:
+            painter = QPainter(self)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+            # 绘制棋盘背景
+            painter.fillRect(self.rect(), QColor(220, 179, 92))
+
+            # 绘制网格线
+            pen = QPen(QColor(0, 0, 0))
+            pen.setWidth(1)
+            painter.setPen(pen)
+
+            for i in range(self.main.board_size):
+                # 横线
+                y = self.main.margin + i * self.main.cell_size
+                painter.drawLine(
+                    self.main.margin, y,
+                    self.main.margin + (self.main.board_size - 1) * self.main.cell_size, y
+                )
+                # 竖线
+                x = self.main.margin + i * self.main.cell_size
+                painter.drawLine(
+                    x, self.main.margin,
+                    x, self.main.margin + (self.main.board_size - 1) * self.main.cell_size
+                )
+
+            # 绘制棋子
+            for row in range(self.main.board_size):
+                for col in range(self.main.board_size):
+                    if self.main.board[row][col] != 0:
+                        self._draw_piece(painter, row, col, self.main.board[row][col])
+
+        def _draw_piece(self, painter: QPainter, row: int, col: int, player: int) -> None:
+            x = self.main.margin + col * self.main.cell_size
+            y = self.main.margin + row * self.main.cell_size
+            radius = self.main.cell_size // 2 - 2
+
+            if player == 1:  # 黑棋
+                painter.setBrush(QBrush(QColor(0, 0, 0)))
+                painter.setPen(QPen(QColor(0, 0, 0)))
+            else:  # 白棋
+                painter.setBrush(QBrush(QColor(255, 255, 255)))
+                painter.setPen(QPen(QColor(255, 255, 255)))
+
+            painter.drawEllipse(QPoint(x, y), radius, radius)
+
+        def mousePressEvent(self, event) -> None:
+            if event.button() == Qt.MouseButton.LeftButton:
+                x = event.position().x()
+                y = event.position().y()
+
+                # 计算最近的交叉点
+                col = round((x - self.main.margin) / self.main.cell_size)
+                row = round((y - self.main.margin) / self.main.cell_size)
+
+                if 0 <= row < self.main.board_size and 0 <= col < self.main.board_size:
+                    self.main.place_piece(row, col)
+    {% endif %}
+
+
+def main() -> None:
+    app = QApplication(sys.argv)
+    window = MainWindow()
+    window.show()
+    sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()
