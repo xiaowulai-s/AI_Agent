@@ -186,3 +186,177 @@ class TestVersionComparatorWithGit:
         assert len(diff.hunks) > 0
         stats = comparator.get_diff_statistics(diff)
         assert stats["changes"] > 0
+
+
+class TestParseGitDiff:
+    """测试 _parse_git_diff 方法。"""
+
+    def test_parse_simple_modification(self):
+        """测试解析简单修改。"""
+        comparator = VersionComparator()
+
+        diff_output = """diff --git a/file.py b/file.py
+--- a/file.py
++++ b/file.py
+@@ -1,3 +1,3 @@
+ line1
+-line2
++line2_modified
+ line3
+"""
+
+        results = comparator._parse_git_diff(diff_output)
+
+        assert len(results) == 1
+        file_diff = results[0]
+        assert file_diff.old_path == "file.py"
+        assert file_diff.new_path == "file.py"
+        assert len(file_diff.hunks) == 1
+        assert not file_diff.is_new_file
+        assert not file_diff.is_deleted_file
+
+    def test_parse_new_file(self):
+        """测试解析新文件。"""
+        comparator = VersionComparator()
+
+        diff_output = """diff --git a/new_file.py b/new_file.py
+new file mode 100644
+--- /dev/null
++++ b/new_file.py
+@@ -0,0 +1,3 @@
++line1
++line2
++line3
+"""
+
+        results = comparator._parse_git_diff(diff_output)
+
+        assert len(results) == 1
+        file_diff = results[0]
+        assert file_diff.is_new_file
+        assert file_diff.old_path == "new_file.py"
+        assert file_diff.new_path == "new_file.py"
+        assert len(file_diff.hunks) == 1
+
+    def test_parse_deleted_file(self):
+        """测试解析删除的文件。"""
+        comparator = VersionComparator()
+
+        diff_output = """diff --git a/old_file.py b/old_file.py
+deleted file mode 100644
+--- a/old_file.py
++++ /dev/null
+@@ -1,3 +0,0 @@
+-line1
+-line2
+-line3
+"""
+
+        results = comparator._parse_git_diff(diff_output)
+
+        assert len(results) == 1
+        file_diff = results[0]
+        assert file_diff.is_deleted_file
+        assert file_diff.old_path == "old_file.py"
+        assert file_diff.new_path == "old_file.py"
+
+    def test_parse_multiple_files(self):
+        """测试解析多个文件。"""
+        comparator = VersionComparator()
+
+        diff_output = """diff --git a/file1.py b/file1.py
+--- a/file1.py
++++ b/file1.py
+@@ -1,2 +1,2 @@
+ line1
+-line2
++line2_modified
+diff --git a/file2.py b/file2.py
+--- a/file2.py
++++ b/file2.py
+@@ -1,3 +1,3 @@
+ line1
+-line2
++line2_modified
+ line3
+"""
+
+        results = comparator._parse_git_diff(diff_output)
+
+        assert len(results) == 2
+        assert results[0].new_path == "file1.py"
+        assert results[1].new_path == "file2.py"
+
+    def test_parse_renamed_file(self):
+        """测试解析重命名的文件。"""
+        comparator = VersionComparator()
+
+        diff_output = """diff --git a/old_name.py b/new_name.py
+similarity index 100%
+rename from old_name.py
+rename to new_name.py
+"""
+
+        results = comparator._parse_git_diff(diff_output)
+
+        assert len(results) == 1
+        file_diff = results[0]
+        assert file_diff.old_path == "old_name.py"
+        assert file_diff.new_path == "new_name.py"
+
+    def test_parse_binary_file(self):
+        """测试解析二进制文件。"""
+        comparator = VersionComparator()
+
+        diff_output = """diff --git a/image.png b/image.png
+Binary files /dev/null and b/image.png differ
+"""
+
+        results = comparator._parse_git_diff(diff_output)
+
+        assert len(results) == 1
+        file_diff = results[0]
+        assert file_diff.is_binary
+
+    def test_parse_multiple_hunks(self):
+        """测试解析多个 hunk。"""
+        comparator = VersionComparator()
+
+        diff_output = """diff --git a/file.py b/file.py
+--- a/file.py
++++ b/file.py
+@@ -1,3 +1,3 @@
+ line1
+-line2
++line2_modified
+ line3
+@@ -10,3 +10,3 @@
+ line10
+-line11
++line11_modified
+ line12
+"""
+
+        results = comparator._parse_git_diff(diff_output)
+
+        assert len(results) == 1
+        file_diff = results[0]
+        assert len(file_diff.hunks) == 2
+
+    def test_parse_empty_diff(self):
+        """测试解析空 diff。"""
+        comparator = VersionComparator()
+
+        results = comparator._parse_git_diff("")
+
+        assert len(results) == 0
+
+    def test_parse_no_changes(self):
+        """测试解析无变化的 diff。"""
+        comparator = VersionComparator()
+
+        diff_output = ""
+
+        results = comparator._parse_git_diff(diff_output)
+
+        assert len(results) == 0

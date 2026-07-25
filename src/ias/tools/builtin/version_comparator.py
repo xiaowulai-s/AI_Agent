@@ -319,9 +319,114 @@ class VersionComparator:
         Returns:
             文件差异列表
         """
-        # TODO: 实现完整的 git diff 解析
-        # 这里简化处理，返回空列表
-        return []
+        file_diffs: list[FileDiff] = []
+        lines = diff_output.splitlines(keepends=True)
+
+        current_file_diff: FileDiff | None = None
+        current_hunk: DiffHunk | None = None
+        old_path: str | None = None
+        new_path: str | None = None
+
+        i = 0
+        while i < len(lines):
+            line = lines[i].rstrip("\n\r")
+
+            # 解析文件头
+            if line.startswith("diff --git "):
+                # 保存上一个文件
+                if current_file_diff is not None:
+                    file_diffs.append(current_file_diff)
+
+                # 解析文件路径
+                # 格式: diff --git a/path b/path
+                parts = line.split(" ")
+                if len(parts) >= 3:
+                    old_path = parts[2][2:] if parts[2].startswith("a/") else parts[2]
+                    new_path = parts[3][2:] if len(parts) > 3 and parts[3].startswith("b/") else (parts[3] if len(parts) > 3 else old_path)
+                else:
+                    old_path = "unknown"
+                    new_path = "unknown"
+
+                current_file_diff = FileDiff(
+                    old_path=old_path,
+                    new_path=new_path,
+                    hunks=[],
+                )
+                current_hunk = None
+
+            elif line.startswith("--- ") and current_file_diff:
+                # --- a/path 或 --- /dev/null
+                path = line[4:].strip()
+                if path != "/dev/null":
+                    old_path = path[2:] if path.startswith("a/") else path
+                    current_file_diff.old_path = old_path
+
+            elif line.startswith("+++ ") and current_file_diff:
+                # +++ b/path 或 +++ /dev/null
+                path = line[4:].strip()
+                if path != "/dev/null":
+                    new_path = path[2:] if path.startswith("b/") else path
+                    current_file_diff.new_path = new_path
+
+            elif line.startswith("new file mode ") and current_file_diff:
+                current_file_diff.is_new_file = True
+
+            elif line.startswith("deleted file mode ") and current_file_diff:
+                current_file_diff.is_deleted_file = True
+
+            elif line.startswith("Binary files ") and current_file_diff:
+                # 二进制文件
+                current_file_diff.is_binary = True
+
+            elif line.startswith("@@") and current_file_diff:
+                # 解析 hunk header
+                # @@ -old_start,old_count +new_start,new_count @@
+                hunk_parts = line.split("@@")[1].strip().split()
+
+                old_start = 0
+                old_count = 1
+                new_start = 0
+                new_count = 1
+
+                if len(hunk_parts) >= 1:
+                    old_part = hunk_parts[0][1:]  # 移除 '-' 前缀
+                    if "," in old_part:
+                        old_start, old_count = map(int, old_part.split(","))
+                    else:
+                        old_start = int(old_part)
+
+                if len(hunk_parts) >= 2:
+                    new_part = hunk_parts[1][1:]  # 移除 '+' 前缀
+                    if "," in new_part:
+                        new_start, new_count = map(int, new_part.split(","))
+                    else:
+                        new_start = int(new_part)
+
+                if current_hunk:
+                    current_file_diff.hunks.append(current_hunk)
+
+                current_hunk = DiffHunk(
+                    old_start=old_start,
+                    old_count=old_count,
+                    new_start=new_start,
+                    new_count=new_count,
+                    lines=[],
+                )
+
+            elif current_hunk is not None:
+                # 添加到当前 hunk
+                current_hunk.lines.append(line)
+
+            i += 1
+
+        # 添加最后一个 hunk 和文件
+        if current_hunk and current_file_diff:
+            current_file_diff.hunks.append(current_hunk)
+
+        if current_file_diff:
+            file_diffs.append(current_file_diff)
+
+        return file_diffs
 
     def to_unified_diff(self, file_diff: FileDiff) -> str:
         """转换为 unified diff 格式字符串。
