@@ -49,7 +49,9 @@ async def test_filesystem_mkdir_and_list(fs_tool: FilesystemTool):
     assert r.ok
     await fs_tool.execute(action="write", path="config/app.yaml", content="name: test")
     r2 = await fs_tool.execute(action="list", path="config")
-    assert r2.ok and "app.yaml" in r2.data
+    assert r2.ok
+    # 新格式：data 是字典列表
+    assert any(entry.get("name") == "app.yaml" for entry in r2.data)
 
 
 async def test_filesystem_exists(fs_tool: FilesystemTool):

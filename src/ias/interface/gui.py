@@ -12,6 +12,8 @@
 from __future__ import annotations
 
 import logging
+import re
+from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -81,11 +83,21 @@ class MainWindow(QMainWindow):
         self.resize(1200, 800)
         self._root = project_root()
         self._worker: GenerationWorker | None = None
+
+        # 初始化对话存储
+        from ias.memory.conversation import ConversationStore
+        self._conversation_store = ConversationStore()
+
         self._setup_ui()
         self._setup_menu()
         self._setup_toolbar()
         self._setup_statusbar()
         self._log_panel.attach_logger("ias")
+
+        # 集成对话存储到 ChatPanel
+        self.chat_panel.set_conversation_store(self._conversation_store)
+        # 创建默认会话
+        self.chat_panel.create_new_session("新对话")
 
     def _setup_ui(self) -> None:
         central = QWidget()
@@ -164,6 +176,37 @@ class MainWindow(QMainWindow):
         open_action.setShortcut("Ctrl+O")
         open_action.triggered.connect(self._open_workspace)
         file_menu.addAction(open_action)
+
+        file_menu.addSeparator()
+
+        # 会话管理
+        session_menu = file_menu.addMenu("会话管理")
+
+        new_session_action = QAction("新建会话", self)
+        new_session_action.setShortcut("Ctrl+Shift+N")
+        new_session_action.triggered.connect(self._new_session)
+        session_menu.addAction(new_session_action)
+
+        list_sessions_action = QAction("查看历史会话...", self)
+        list_sessions_action.triggered.connect(self._list_sessions)
+        session_menu.addAction(list_sessions_action)
+
+        file_menu.addSeparator()
+
+        # 导出对话子菜单
+        export_menu = file_menu.addMenu("导出对话")
+
+        export_md_action = QAction("导出为 Markdown (.md)", self)
+        export_md_action.triggered.connect(lambda: self._export_conversation("markdown"))
+        export_menu.addAction(export_md_action)
+
+        export_json_action = QAction("导出为 JSON (.json)", self)
+        export_json_action.triggered.connect(lambda: self._export_conversation("json"))
+        export_menu.addAction(export_json_action)
+
+        export_txt_action = QAction("导出为文本 (.txt)", self)
+        export_txt_action.triggered.connect(lambda: self._export_conversation("text"))
+        export_menu.addAction(export_txt_action)
 
         file_menu.addSeparator()
         exit_action = QAction("退出", self)
@@ -302,6 +345,58 @@ class MainWindow(QMainWindow):
         )
         self._worker.started.connect(self._on_started)
         self._worker.log_message.connect(self._on_log)
+        self._worker.progress.connect(self._on_progress)  # 连接进度信号
+        self._worker.finished.connect(self._on_finished)
+        self._worker.failed.connect(self._on_failed)
+        self._worker.start()
+        mode = "离线模式（Mock）" if offline else "在线模式（StepFun）"
+        action = "修改项目" if is_iteration else "生成新项目"
+        self.chat_panel.add_system_message(
+            f"🚀 开始{action}...\n\n"
+            f"需求：{requirement[:200]}{'...' if len(requirement) > 200 else ''}\n"
+            f"工作区：{workspace}\n"
+            f"模式：{mode}\n\n"
+            f"请稍候，正在{'分析修改需求' if is_iteration else '分析需求和生成代码'}..."
+        )
+
+        self.run_btn.setEnabled(False)
+        self.chat_panel.set_input_enabled(False)
+        self._status.showMessage("生成中...")
+
+        self._worker = GenerationWorker(
+            runtime_factory=None,
+            requirement=requirement,
+            workspace=workspace,
+            offline=offline,
+        )
+        self._worker.started.connect(self._on_started)
+        self._worker.log_message.connect(self._on_log)
+        self._worker.progress.connect(self._on_progress)  # 连接进度信号
+        self._worker.finished.connect(self._on_finished)
+        self._worker.failed.connect(self._on_failed)
+        self._worker.start()
+        mode = "离线模式（Mock）" if offline else "在线模式（StepFun）"
+        action = "修改项目" if is_iteration else "生成新项目"
+        self.chat_panel.add_system_message(
+            f"🚀 开始{action}...\n\n"
+            f"需求：{requirement[:200]}{'...' if len(requirement) > 200 else ''}\n"
+            f"工作区：{workspace}\n"
+            f"模式：{mode}\n\n"
+            f"请稍候，正在{'分析修改需求' if is_iteration else '分析需求和生成代码'}..."
+        )
+
+        self.run_btn.setEnabled(False)
+        self.chat_panel.set_input_enabled(False)
+        self._status.showMessage("生成中...")
+
+        self._worker = GenerationWorker(
+            runtime_factory=None,
+            requirement=requirement,
+            workspace=workspace,
+            offline=offline,
+        )
+        self._worker.started.connect(self._on_started)
+        self._worker.log_message.connect(self._on_log)
         self._worker.finished.connect(self._on_finished)
         self._worker.failed.connect(self._on_failed)
         self._worker.start()
@@ -369,7 +464,6 @@ class MainWindow(QMainWindow):
 
             # Architect 代码生成完成
             elif 'Architect 代码生成完成' in core_msg or 'Architect code done' in core_msg:
-                import re
                 match = re.search(r'(\d+) 字符', core_msg)
                 char_count = match.group(1) if match else '?'
                 self.chat_panel.add_system_message(
@@ -380,7 +474,6 @@ class MainWindow(QMainWindow):
 
             # MasterAgent 完成
             elif 'MasterAgent 完成' in core_msg or 'MasterAgent done' in core_msg:
-                import re
                 match = re.search(r'生成 (\d+) 个文件', core_msg)
                 file_count = match.group(1) if match else '?'
                 self.chat_panel.add_system_message(
@@ -391,7 +484,6 @@ class MainWindow(QMainWindow):
 
             # 检测到现有项目
             elif '检测到现有项目' in core_msg or 'existing project' in core_msg.lower():
-                import re
                 match = re.search(r'(\d+) 字符', core_msg)
                 char_count = match.group(1) if match else '?'
                 self.chat_panel.add_system_message(
@@ -420,7 +512,7 @@ class MainWindow(QMainWindow):
                 '开始', '完成', 'MasterAgent', 'Architect', 'Generator',
                 '检测到', 'Calling invoke_llm', 'Code response', '输出变量'
             ]):
-                self._log_panel.append(short_msg)
+                self._log_panel._append(short_msg)
 
     def _on_finished(self, result: object) -> None:
         self.run_btn.setEnabled(True)
@@ -476,6 +568,54 @@ class MainWindow(QMainWindow):
 
         QMessageBox.critical(self, "执行异常", error)
 
+    def _on_progress(self, signal) -> None:
+        """处理来自后台 Worker 的进度信号。
+
+        Args:
+            signal: ProgressSignal 对象
+        """
+        from ias.core.progress import ProgressType
+
+        # 更新状态栏
+        self._status.showMessage(signal.message)
+
+        # 根据进度类型添加到对话面板
+        if signal.type == ProgressType.STAGE_START:
+            stage = signal.data.get("stage", "") if signal.data else ""
+            self.chat_panel.add_system_message(f"▶️ **{stage}**\n\n{signal.message}")
+
+        elif signal.type == ProgressType.STAGE_COMPLETE:
+            stage = signal.data.get("stage", "") if signal.data else ""
+            self.chat_panel.add_system_message(f"✅ **{stage} 完成**\n\n{signal.message}")
+
+        elif signal.type == ProgressType.LLM_THINKING:
+            # 思考中，只在状态栏显示
+            pass  # 不添加到对话面板，避免刷屏
+
+        elif signal.type == ProgressType.LLM_TOKEN:
+            # token 流式显示（暂不添加到对话面板，避免太频繁）
+            pass
+
+        elif signal.type == ProgressType.LLM_COMPLETE:
+            char_count = signal.data.get("char_count", 0) if signal.data else 0
+            self.chat_panel.add_system_message(
+                f"✅ **LLM 响应完成**\n\n"
+                f"📊 生成内容：{char_count:,} 字符\n"
+                f"⏳ 正在处理..."
+            )
+
+        elif signal.type == ProgressType.FILE_WRITE:
+            # 文件写入
+            filename = signal.data.get("filename", "") if signal.data else ""
+            self._status.showMessage(f"写入文件: {filename}")
+
+        elif signal.type == ProgressType.ERROR:
+            self.chat_panel.add_system_message(f"❌ **错误**\n\n{signal.message}")
+
+        elif signal.type == ProgressType.INFO:
+            # 普通信息，只在状态栏显示
+            pass
+
     def _open_settings(self) -> None:
         dialog = SettingsDialog(self)
         dialog.exec()
@@ -486,8 +626,166 @@ class MainWindow(QMainWindow):
             "<h3>Industrial AI Agent Studio</h3>"
             "<p>工业级 AI Agent 开发平台</p>"
             "<p>从自然语言需求生成可运行的工业上位机项目</p>"
-            "<p>Version 0.1.0</p>"
+            f"<p>Version 1.1.0</p>"
         )
+
+    def _new_session(self) -> None:
+        """创建新会话。"""
+        from PySide6.QtWidgets import QInputDialog
+
+        title, ok = QInputDialog.getText(
+            self,
+            "新建会话",
+            "会话标题:",
+            text=f"对话 {datetime.now().strftime('%Y-%m-%d %H:%M')}"
+        )
+
+        if ok and title:
+            session_id = self.chat_panel.create_new_session(title)
+            logger.info("Created new session: %s - %s", session_id, title)
+
+    def _list_sessions(self) -> None:
+        """查看历史会话列表。"""
+        sessions = self.chat_panel.get_session_list()
+
+        if not sessions:
+            QMessageBox.information(
+                self, "历史会话",
+                "暂无历史会话。\n\n当你开始新对话时，会话会自动保存。"
+            )
+            return
+
+        # 创建会话列表对话框
+        from PySide6.QtWidgets import QDialog, QListWidget, QVBoxLayout, QPushButton, QHBoxLayout
+
+        dialog = QDialog(self)
+        dialog.setWindowTitle("历史会话")
+        dialog.resize(600, 400)
+
+        layout = QVBoxLayout(dialog)
+
+        list_widget = QListWidget()
+        for session in sessions:
+            updated = session["updated_at"].strftime("%Y-%m-%d %H:%M") if isinstance(session["updated_at"], datetime) else str(session["updated_at"])[:16]
+            item_text = f"{session['title']}\n  消息数: {session['message_count']}  更新: {updated}"
+            list_widget.addItem(item_text)
+            list_widget.item(list_widget.count() - 1).setData(Qt.UserRole, session["id"])
+
+        layout.addWidget(list_widget)
+
+        btn_layout = QHBoxLayout()
+
+        load_btn = QPushButton("加载选中会话")
+        load_btn.clicked.connect(lambda: self._load_selected_session(list_widget))
+        btn_layout.addWidget(load_btn)
+
+        delete_btn = QPushButton("删除选中会话")
+        delete_btn.clicked.connect(lambda: self._delete_selected_session(list_widget))
+        btn_layout.addWidget(delete_btn)
+
+        btn_layout.addStretch()
+        close_btn = QPushButton("关闭")
+        close_btn.clicked.connect(dialog.close)
+        btn_layout.addWidget(close_btn)
+
+        layout.addLayout(btn_layout)
+        dialog.exec()
+
+    def _load_selected_session(self, list_widget) -> None:
+        """加载选中的会话。"""
+        current_item = list_widget.currentItem()
+        if not current_item:
+            QMessageBox.warning(self, "提示", "请先选择一个会话")
+            return
+
+        session_id = current_item.data(Qt.UserRole)
+        if self.chat_panel.load_session(session_id):
+            QMessageBox.information(self, "成功", "会话已加载")
+            list_widget.parent().close()
+        else:
+            QMessageBox.warning(self, "失败", "无法加载会话")
+
+    def _delete_selected_session(self, list_widget) -> None:
+        """删除选中的会话。"""
+        current_item = list_widget.currentItem()
+        if not current_item:
+            QMessageBox.warning(self, "提示", "请先选择一个会话")
+            return
+
+        session_id = current_item.data(Qt.UserRole)
+
+        reply = QMessageBox.question(
+            self,
+            "确认删除",
+            "确定要删除这个会话吗？\n\n此操作不可恢复。",
+            QMessageBox.Yes | QMessageBox.No,
+        )
+
+        if reply == QMessageBox.Yes:
+            if self._conversation_store.delete_session(session_id):
+                list_widget.takeItem(list_widget.row(current_item))
+                QMessageBox.information(self, "成功", "会话已删除")
+            else:
+                QMessageBox.warning(self, "失败", "无法删除会话")
+
+    def _export_conversation(self, format: str) -> None:
+        """导出对话历史。
+
+        Args:
+            format: 导出格式（'markdown', 'json', 'text'）
+        """
+        # 获取对话历史
+        history = self.chat_panel.get_conversation_history()
+
+        if not history:
+            QMessageBox.information(
+                self, "提示",
+                "当前没有对话记录可导出。\n\n请先进行对话后再导出。"
+            )
+            return
+
+        # 选择保存路径
+        from ias.interface.conversation_exporter import get_format_extension
+
+        ext = get_format_extension(format)
+        default_name = f"ias_conversation_{datetime.now().strftime('%Y%m%d_%H%M%S')}{ext}"
+
+        file_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "导出对话",
+            default_name,
+            f"{format.upper()} 文件 (*{ext});;所有文件 (*)",
+        )
+
+        if not file_path:
+            return  # 用户取消
+
+        # 准备元数据
+        from pathlib import Path
+        workspace_text = self.workspace_edit.text().strip()
+        metadata = {
+            "export_time": datetime.now().isoformat(),
+            "project_name": Path(workspace_text).name if workspace_text else "N/A",
+            "app_title": "IAS 对话记录",
+            "message_count": len(history),
+        }
+
+        # 导出
+        try:
+            self.chat_panel.export_conversation(
+                output_path=file_path,
+                format=format,
+                metadata=metadata,
+            )
+            QMessageBox.information(
+                self, "导出成功",
+                f"对话已成功导出到：\n{file_path}"
+            )
+        except Exception as e:
+            QMessageBox.critical(
+                self, "导出失败",
+                f"导出对话时发生错误：\n{str(e)}"
+            )
 
     def closeEvent(self, event: object) -> None:
         self._log_panel.detach_logger("ias")

@@ -92,14 +92,14 @@ class TestCodeViewer:
 class TestSettingsDialog:
     def test_load_provider_config(self, qapp):
         dlg = SettingsDialog()
-        assert dlg.default_combo.currentText() == "deepseek"
-        assert dlg.timeout_spin.value() == 60
-        assert "deepseek" in dlg.chain_edit.text()
+        assert dlg.default_combo.currentText() == "stepfun"
+        assert dlg.timeout_spin.value() == 120  # config/provider.yaml 中设置的 timeout_seconds
+        assert "stepfun" in dlg.chain_edit.text()
 
     def test_provider_fields_populated(self, qapp):
         dlg = SettingsDialog()
-        assert dlg.deepseek_base_url.text() != ""
-        assert dlg.deepseek_model.text() != ""
+        assert dlg.stepfun_base_url.text() != ""
+        assert dlg.stepfun_model.text() != ""
         assert dlg.qwen_base_url.text() != ""
 
 
@@ -107,14 +107,15 @@ class TestMainWindow:
     def test_create_window(self, qapp):
         window = MainWindow()
         assert window.windowTitle() == "Industrial AI Agent Studio"
-        assert window.requirement_edit is not None
+        assert window.chat_panel is not None
         assert window.run_btn is not None
         assert window.offline_check.isChecked() is True
         window.close()
 
     def test_run_without_requirement_shows_warning(self, qapp):
         window = MainWindow()
-        window.requirement_edit.clear()
+        # 清空聊天面板（模拟无需求）
+        window.chat_panel.clear_conversation()
         with patch("PySide6.QtWidgets.QMessageBox.warning") as mock_warn:
             window._run_generation()
             mock_warn.assert_called_once()

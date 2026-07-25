@@ -51,12 +51,12 @@ def test_build_chain_offline():
 
 def test_build_chain_with_real_providers():
     cfg = {
-        "fallback_chain": ["deepseek", "qwen", "mock"],
+        "fallback_chain": ["stepfun", "qwen", "mock"],
         "providers": {
-            "deepseek": {
-                "base_url": "https://api.deepseek.com/v1",
-                "model": "deepseek-chat",
-                "api_key_env": "DEEPSEEK_API_KEY",
+            "stepfun": {
+                "base_url": "https://api.stepfun.com/step_plan",
+                "model": "step-3.5-flash-2603",
+                "api_key_env": "STEPFUN_API_KEY",
             },
             "qwen": {
                 "base_url": "https://x",
@@ -67,7 +67,7 @@ def test_build_chain_with_real_providers():
     }
     chain = build_provider_chain(cfg, offline=False)
     names = [p.name for p in chain]
-    assert names == ["deepseek", "qwen", "mock"]
+    assert names == ["stepfun", "qwen", "mock"]
 
 
 def test_deepseek_not_configured_without_key(monkeypatch):

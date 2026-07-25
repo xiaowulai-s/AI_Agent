@@ -69,6 +69,17 @@ class StudioRuntime:
         self.tools = ToolManager()
         self.tools.register(FilesystemTool(self._workspace))
 
+        # 注册增强工具（Claude Code 风格）
+        from ias.tools.builtin.bash import BashTool
+        from ias.tools.builtin.edit import EditTool
+        from ias.tools.builtin.glob import GlobTool
+        from ias.tools.builtin.grep import GrepTool
+
+        self.tools.register(EditTool(self._workspace))
+        self.tools.register(GrepTool(self._workspace))
+        self.tools.register(GlobTool(self._workspace))
+        self.tools.register(BashTool(self._workspace))
+
         # Prompts
         prompts_dir = root / "src" / "ias" / "prompts" / "templates"
         self.prompts = PromptManager(prompts_dir)

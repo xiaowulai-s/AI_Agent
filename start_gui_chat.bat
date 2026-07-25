@@ -6,8 +6,19 @@ echo IAS GUI with Chat Interface
 echo ========================================
 echo.
 
-REM 设置环境变量
-set STEPFUN_API_KEY=uyrtfBJIXgt9b939XH8JIyaDze4V47dJRFoPPT0yDBwsRW5vLaX64M9hgpJhdXLs
+REM 检查环境变量
+if "%STEPFUN_API_KEY%"=="" (
+    echo [WARNING] STEPFUN_API_KEY environment variable is not set.
+    echo.
+    echo Please set your API key before starting:
+    echo   set STEPFUN_API_KEY=your_api_key_here
+    echo.
+    echo Or configure it in config/provider.yaml
+    echo.
+    pause
+    exit /b 1
+)
+
 set PYTHONIOENCODING=utf-8
 
 echo Starting IAS GUI (Chat Mode)...

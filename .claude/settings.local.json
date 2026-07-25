@@ -2,7 +2,9 @@
   "permissions": {
     "allow": [
       "Bash(rm -rf workspace/*)",
-      "Bash(mkdir -p workspace)"
+      "Bash(mkdir -p workspace)",
+      "Bash(pytest tests/unit/ -v --tb=short)",
+      "Bash(pip install *)"
     ]
   }
 }

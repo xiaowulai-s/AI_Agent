@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ias"
-version = "1.0.0"
+version = "1.2.0"
 description = "Industrial AI Agent Studio - 工业级 AI Agent 开发平台"
 readme = "README.md"
 requires-python = ">=3.10,<3.14"
@@ -12,15 +12,15 @@ license = { text = "MIT" }
 authors = [{ name = "IAS" }]
 keywords = ["industrial", "ai-agent", "pyside6", "modbus", "llm"]
 dependencies = [
-    "pydantic>=2.6",
-    "httpx[http2]>=0.27",
-    "pyyaml>=6.0",
-    "watchfiles>=0.21",
-    "jinja2>=3.1",
-    "typer>=0.12",
-    "prompt_toolkit>=3.0",
-    "pymodbus>=3.6",
-    "pyserial>=3.5",
+    "pydantic>=2.6,<3.0",
+    "httpx[http2]>=0.27,<1.0",
+    "pyyaml>=6.0,<7.0",
+    "watchfiles>=0.21,<1.0",
+    "jinja2>=3.1,<4.0",
+    "typer>=0.12,<1.0",
+    "prompt_toolkit>=3.0,<4.0",
+    "pymodbus>=3.6,<4.0",
+    "pyserial>=3.5,<4.0",
 ]
 
 [project.optional-dependencies]
@@ -58,6 +58,31 @@ select = ["E", "F", "W", "I", "UP", "B"]
 asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["src"]
+addopts = """
+    --cov=src/ias
+    --cov-report=term-missing
+    --cov-report=html
+    --cov-report=xml
+    --cov-fail-under=70
+"""
+
+[tool.coverage.run]
+source = ["src/ias"]
+omit = ["*/tests/*", "*/__init__.py"]
+
+[tool.coverage.report]
+precision = 2
+show_missing = true
+skip_covered = false
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
+
+[tool.coverage.html]
+directory = "htmlcov"
 
 [tool.black]
 line-length = 100

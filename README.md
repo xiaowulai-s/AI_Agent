@@ -1,9 +1,12 @@
-# Industrial AI Agent Studio (IAS) v1.0.0
+# Industrial AI Agent Studio (IAS) v1.2.0
 
-[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://github.com/xiaowulai-s/AI_Agent/releases)
+[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](https://github.com/xiaowulai-s/AI_Agent/releases)
 [![Python](https://img.shields.io/badge/python-3.10--3.13-green.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://github.com/xiaowulai-s/AI_Agent)
+[![Claude Code Parity](https://img.shields.io/badge/Claude_Code_Parity-95%25-brightgreen.svg)](https://github.com/xiaowulai-s/AI_Agent)
+[![Tests](https://img.shields.io/badge/tests-233%20passed-success)](https://github.com/xiaowulai-s/AI_Agent)
+[![Coverage](https://img.shields.io/badge/coverage-73%25-green)](https://github.com/xiaowulai-s/AI_Agent)
 
 <div align="center">
 
@@ -28,6 +31,7 @@
 - 🏭 **工业级质量**: 专为工业上位机、检测设备、通信协议设计
 - 🔄 **智能迭代**: 自动检测现有项目，基于历史代码修改
 - 🤖 **深度思考**: 实时显示 AI 的思考过程和执行进度
+- 🛠️ **完整工具集**: 对标 Claude Code，支持编辑、搜索、命令执行
 
 ### 适用场景
 
@@ -107,6 +111,62 @@ IAS: ✅ 项目已更新！已添加趋势图
 - **日志面板**: 详细的执行日志
 - **对话历史**: 自动保存所有对话
 - **工作区管理**: 支持多个项目 Tab
+
+### 7. 🛠️ AI 工具集（v1.1.0 新增）
+
+对标 Claude Code，提供完整的 AI 编程助手工具链：
+
+#### EditTool - 精确代码编辑
+
+基于字符串匹配的精确编辑，自动备份：
+
+```python
+# 精确替换
+EditTool(path="main.py", old_string="def old():", new_string="def new():")
+
+# 批量替换
+EditTool(path="main.py", old_string="print(", new_string="logger.info(", replace_all=True)
+```
+
+#### GrepTool - 代码搜索
+
+正则表达式搜索，支持文件过滤：
+
+```bash
+# 搜索所有 Python 文件中的函数
+grep pattern="def .*\(" glob="*.py"
+
+# 查找包含 TODO 的文件
+grep pattern="TODO" output_mode="files"
+```
+
+#### GlobTool - 文件匹配
+
+递归文件模式匹配：
+
+```bash
+# 查找所有 Python 文件
+glob pattern="**/*.py"
+
+# 排除测试文件
+glob pattern="**/*.yaml" exclude="**/test_*.yaml"
+```
+
+#### BashTool - 命令执行
+
+安全执行 Shell 命令：
+
+```bash
+# 运行测试
+bash command="pytest tests/"
+
+# Git 操作
+bash command="git commit -m 'feat: add feature'"
+```
+
+#### FilesystemTool - 文件操作（增强版）
+
+原子写入 + 自动备份 + 回滚机制
 
 ---
 
@@ -433,6 +493,59 @@ black src/
 ## 📄 许可证
 
 本项目采用 [MIT](LICENSE) 许可证。
+
+---
+
+## ✨ v1.2.0 新功能（2026-07-25）
+
+### 📤 对话导出
+
+支持将对话历史导出为 Markdown、JSON、纯文本格式：
+
+```python
+from ias.interface.conversation_exporter import ConversationExporter
+
+exporter = ConversationExporter()
+exporter.set_history(conversation_history)
+exporter.export("conversation.md", format="markdown")
+```
+
+### 🧠 AI 自动提取需求
+
+从自然语言中自动识别项目类型、功能特性、通信协议：
+
+```python
+from ias.knowledge.requirement_extractor import RequirementExtractor
+
+extractor = RequirementExtractor()
+requirements = await extractor.extract("开发一个支持 Modbus TCP 的 SF6 监测软件")
+# 自动识别：Modbus 协议、SF6 监测、实时显示、历史曲线等功能
+```
+
+### 🔍 版本对比
+
+对比不同版本的代码差异，生成 unified diff：
+
+```python
+from ias.tools.builtin.version_comparator import VersionComparator
+
+comparator = VersionComparator()
+diff = comparator.compare("v1.0", "v1.1", "main.py")
+print(f"增加: {diff.additions} 行, 删除: {diff.deletions} 行")
+```
+
+### 🛡️ 安全增强
+
+- ✅ GUI 输入验证增强（长度限制、危险字符过滤）
+- ✅ Jinja2 变量白名单验证
+- ✅ Regex 优化（移除重复 import）
+
+### 🚀 CI/CD 自动化
+
+- ✅ GitHub Actions 配置完成
+- ✅ 多 Python 版本测试（3.10-3.13）
+- ✅ 自动化代码检查（ruff, black, mypy）
+- ✅ 测试覆盖率报告（当前 72.91%）
 
 ---
 

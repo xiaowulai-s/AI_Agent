@@ -5,13 +5,11 @@
 agents:
   master:
     class: "ias.agents.builtin.master.MasterAgent"
-    tools: ["filesystem"]
+    tools: ["filesystem", "edit", "grep", "glob", "bash"]
   architect:
     class: "ias.agents.builtin.architect_agent.ArchitectAgent"
-    tools: []
-  generator:
-    class: "ias.agents.builtin.generator_agent.GeneratorAgent"
-    tools: ["filesystem"]
+    tools: ["filesystem", "grep", "glob"]
+  # GeneratorAgent 已移除，功能集成到 MasterAgent
 
 # 默认权限策略：未在 agents 中列出的 caller 默认允许所有工具（开发友好）
 default_policy: "allow_all"

@@ -34,6 +34,7 @@ class GenerationWorker(QObject):
 
     started = Signal()
     log_message = Signal(str)
+    progress = Signal(object)  # ProgressSignal
     finished = Signal(object)  # AgentResult
     failed = Signal(str)
 
@@ -68,8 +69,21 @@ class GenerationWorker(QObject):
 
         try:
             from ias.runtime import StudioRuntime
+            from ias.core.progress import ProgressEmitter, ProgressSignal
+
+            # 创建进度发射器
+            def on_progress(signal: ProgressSignal):
+                self.progress.emit(signal)
+
+            emitter = ProgressEmitter(callback=on_progress)
 
             rt = StudioRuntime(offline=self._offline)
+
+            # 注入进度发射器到 runtime
+            # （简化处理：通过环境变量传递）
+            import os
+            os.environ["IAS_PROGRESS_CALLBACK"] = "true"
+
             result = asyncio.run(
                 rt.run(self._requirement, workspace=self._workspace)
             )

@@ -57,28 +57,28 @@ class StepFunProvider(OpenAICompatibleProvider):
         url = self._build_chat_url()
 
         async with httpx.AsyncClient(timeout=self._timeout) as client:
-            resp = await client.post(url, headers=headers, json=payload)
-            resp.raise_for_status()
-            data = resp.json()
+            try:
+                resp = await client.post(url, headers=headers, json=payload)
+                resp.raise_for_status()
+                data = resp.json()
+            except httpx.HTTPStatusError as e:
+                raise ProviderError(f"StepFun API HTTP error {e.response.status_code}: {e.response.text}") from e
+            except httpx.RequestError as e:
+                raise ProviderError(f"StepFun API request failed: {e}") from e
 
-        choice = data["choices"][0]
-        usage = data.get("usage", {})
-        return LLMResponse(
-            content=choice["message"]["content"],
-            usage=TokenUsage(
-                prompt_tokens=usage.get("prompt_tokens", 0),
-                completion_tokens=usage.get("completion_tokens", 0),
-                total_tokens=usage.get("total_tokens", 0),
-            ),
-            model=data.get("model", self.default_model),
-            finish_reason=choice.get("finish_reason", "stop"),
-            raw=data,
-        )
-
-    def _build_chat_url(self) -> str:
-        """构建 chat completions URL。"""
-        # StepFun 使用 /step_plan/v1/chat/completions
-        base = self.base_url.rstrip("/")
-        if not base.endswith("/v1"):
-            return f"{base}/v1/chat/completions"
-        return f"{base}/chat/completions"
+        try:
+            choice = data["choices"][0]
+            usage = data.get("usage", {})
+            return LLMResponse(
+                content=choice["message"]["content"],
+                usage=TokenUsage(
+                    prompt_tokens=usage.get("prompt_tokens", 0),
+                    completion_tokens=usage.get("completion_tokens", 0),
+                    total_tokens=usage.get("total_tokens", 0),
+                ),
+                model=data.get("model", self.default_model),
+                finish_reason=choice.get("finish_reason", "stop"),
+                raw=data,
+            )
+        except (KeyError, IndexError) as e:
+            raise ProviderError(f"StepFun API response format error: {e}") from e

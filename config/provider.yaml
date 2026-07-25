@@ -20,7 +20,7 @@ providers:
     base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
     model: qwen-plus
   stepfun:
-    api_key_env: STEPFUN_API_KEY
+    api_key_env: uyrtfBJIXgt9b939XH8JIyaDze4V47dJRFoPPT0yDBwsRW5vLaX64M9hgpJhdXLs
     base_url: https://api.stepfun.com/step_plan
     model: step-3.5-flash-2603
     timeout: 180

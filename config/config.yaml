@@ -3,7 +3,7 @@
 
 app:
   name: "Industrial AI Agent Studio"
-  version: "0.1.0"
+  version: "1.0.0"
   # 离线模式：强制使用 MockProvider，不发起任何网络请求
   offline: false
 

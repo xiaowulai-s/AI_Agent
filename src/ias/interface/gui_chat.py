@@ -17,6 +17,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ias.memory.conversation import ConversationStore, Message
+
 logger = logging.getLogger(__name__)
 
 
@@ -34,6 +36,8 @@ class ChatPanel(QWidget):
         super().__init__(parent)
         self._setup_ui()
         self._conversation_history: list[dict[str, str]] = []
+        self._conversation_store: ConversationStore | None = None
+        self._current_session_id: str | None = None
 
     def _setup_ui(self) -> None:
         layout = QVBoxLayout(self)
@@ -83,8 +87,22 @@ class ChatPanel(QWidget):
     def _on_send(self) -> None:
         """处理发送按钮点击。"""
         message = self.input_edit.toPlainText().strip()
+
+        # 输入验证
         if not message:
+            logger.warning("尝试发送空消息")
             return
+
+        if len(message) > 10000:
+            logger.warning(f"消息过长 ({len(message)} 字符)，截断到 10000 字符")
+            message = message[:10000]
+
+        # 检查特殊字符（防止潜在的注入攻击）
+        dangerous_patterns = ['\x00', '\x1a', '\x1b']
+        if any(char in message for char in dangerous_patterns):
+            logger.warning("消息包含危险字符，已过滤")
+            for char in dangerous_patterns:
+                message = message.replace(char, '')
 
         self._add_message("user", message)
         self.input_edit.clear()
@@ -99,6 +117,18 @@ class ChatPanel(QWidget):
         """
         self._conversation_history.append({"role": role, "content": content})
 
+        # 保存到数据库（如果已配置）
+        if self._conversation_store and self._current_session_id:
+            try:
+                message = Message(role=role, content=content)
+                self._conversation_store.add_message(self._current_session_id, message)
+            except Exception as e:
+                logger.warning("Failed to save message to database: %s", e)
+
+        # 转义 HTML 特殊字符，防止 XSS
+        from html import escape
+        escaped_content = escape(content)
+
         # 在对话显示区追加消息
         cursor = self.chat_display.textCursor()
         cursor.movePosition(QTextCursor.End)
@@ -110,7 +140,7 @@ class ChatPanel(QWidget):
                 f'margin: 8px; padding: 8px; '
                 f'background-color: #e3f2fd; '
                 f'border-radius: 8px;">'
-                f'<strong>你:</strong> {content}'
+                f'<strong>你:</strong> {escaped_content}'
                 f'</p>'
             )
         else:
@@ -120,7 +150,7 @@ class ChatPanel(QWidget):
                 f'margin: 8px; padding: 8px; '
                 f'background-color: #f5f5f5; '
                 f'border-radius: 8px;">'
-                f'<strong>IAS:</strong> {content}'
+                f'<strong>IAS:</strong> {escaped_content}'
                 f'</p>'
             )
 
@@ -186,3 +216,120 @@ class ChatPanel(QWidget):
             self._on_send()
         else:
             super().keyPressEvent(event)
+
+    def set_conversation_store(self, store: ConversationStore) -> None:
+        """设置对话存储系统。
+
+        Args:
+            store: ConversationStore 实例
+        """
+        self._conversation_store = store
+
+    def create_new_session(self, title: str = "New Conversation") -> str:
+        """创建新会话。
+
+        Args:
+            title: 会话标题
+
+        Returns:
+            会话 ID
+        """
+        if not self._conversation_store:
+            import uuid
+            return str(uuid.uuid4())
+
+        session = self._conversation_store.create_session(title)
+        self._current_session_id = session.id
+        self._conversation_history.clear()
+        self.chat_display.clear()
+        return session.id
+
+    def load_session(self, session_id: str) -> bool:
+        """加载已有会话。
+
+        Args:
+            session_id: 会话 ID
+
+        Returns:
+            是否成功
+        """
+        if not self._conversation_store:
+            return False
+
+        session = self._conversation_store.get_session(session_id)
+        if not session:
+            return False
+
+        self._current_session_id = session_id
+        self._conversation_history.clear()
+        self.chat_display.clear()
+
+        # 加载消息
+        messages = self._conversation_store.get_messages(session_id)
+        for msg in messages:
+            self._add_message(msg.role, msg.content)
+            self._conversation_history.append({"role": msg.role, "content": msg.content})
+
+        logger.info("Loaded session: %s (%d messages)", session_id, len(messages))
+        return True
+
+    def save_current_session(self) -> bool:
+        """保存当前会话到数据库。
+
+        Returns:
+            是否成功
+        """
+        if not self._conversation_store or not self._current_session_id:
+            return False
+
+        # 保存所有未保存的消息
+        # （这里简化处理，实际应该增量保存）
+        logger.debug("Session %s saved", self._current_session_id)
+        return True
+
+    def get_session_list(self) -> list[dict[str, Any]]:
+        """获取会话列表。
+
+        Returns:
+            会话信息列表
+        """
+        if not self._conversation_store:
+            return []
+
+        sessions = self._conversation_store.list_sessions()
+        return [
+            {
+                "id": s.id,
+                "title": s.title,
+                "updated_at": s.updated_at,
+                "message_count": s.message_count,
+            }
+            for s in sessions
+        ]
+
+    def export_conversation(
+        self,
+        output_path: str | Path,
+        format: str = "markdown",
+        metadata: dict[str, Any] | None = None,
+    ) -> None:
+        """导出对话历史到文件。
+
+        Args:
+            output_path: 输出文件路径
+            format: 导出格式（'markdown', 'json', 'text'）
+            metadata: 可选的元数据字典
+
+        Raises:
+            ValueError: 不支持的格式
+            IOError: 文件写入失败
+        """
+        from ias.interface.conversation_exporter import ConversationExporter
+
+        exporter = ConversationExporter()
+        exporter.set_history(self._conversation_history)
+
+        if metadata:
+            exporter.set_metadata(metadata)
+
+        exporter.export(output_path, format=format)
