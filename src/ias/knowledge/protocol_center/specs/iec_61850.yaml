@@ -1,0 +1,24 @@
+name: iec_61850
+version: "1.0"
+transport: tcp
+description: "IEC 61850 - 电力系统通信协议（MMS over TCP）"
+frame_format: "APCI(4B) + APDU(var) + MMS(var)"
+
+fields:
+  - name: apci_tag
+    offset: 0
+    length: 1
+    type: uint8
+    byte_order: big
+  - name: apci_length
+    offset: 1
+    length: 1
+    type: uint8
+    byte_order: big
+  - name: apdu
+    offset: 2
+    length: 0
+    type: bytes
+    byte_order: big
+
+crc_config: {}

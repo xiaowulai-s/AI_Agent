@@ -1,0 +1,49 @@
+name: dnp3
+version: "1.0"
+transport: tcp
+description: "DNP3 (Distributed Network Protocol 3) - 电力系统通信协议"
+frame_format: "Start(2B) + Length(1B) + Control(1B) + Destination(2B) + Source(2B) + Crc(2B) + Data(var)"
+
+fields:
+  - name: start_bytes
+    offset: 0
+    length: 2
+    type: uint16
+    byte_order: big
+    description: "固定值 0x0564"
+  - name: length
+    offset: 2
+    length: 1
+    type: uint8
+    byte_order: big
+  - name: control
+    offset: 3
+    length: 1
+    type: uint8
+    byte_order: big
+  - name: destination
+    offset: 4
+    length: 2
+    type: uint16
+    byte_order: little
+  - name: source
+    offset: 6
+    length: 2
+    type: uint16
+    byte_order: little
+  - name: crc
+    offset: 8
+    length: 2
+    type: uint16
+    byte_order: little
+  - name: data
+    offset: 10
+    length: 0
+    type: bytes
+    byte_order: big
+
+crc_config:
+  algorithm: "CRC-16-IBM"
+  polynomial: 0xA001
+  initial_value: 0x0000
+  check_at: 8

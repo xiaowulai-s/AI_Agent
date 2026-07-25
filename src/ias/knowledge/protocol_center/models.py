@@ -8,13 +8,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class FieldSpec(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="allow")
 
     name: str
     offset: int = 0
     length: int = 1
     type: str = "uint8"
     byte_order: str = "big"
+    description: str | None = None
 
 
 class ProtocolSpec(BaseModel):
