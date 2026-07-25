@@ -41,6 +41,7 @@ def test_supported_formats():
     assert "markdown" in formats
     assert "json" in formats
     assert "text" in formats
+    assert "html" in formats
 
 
 def test_get_format_extension():
@@ -48,6 +49,7 @@ def test_get_format_extension():
     assert get_format_extension("markdown") == ".md"
     assert get_format_extension("json") == ".json"
     assert get_format_extension("text") == ".txt"
+    assert get_format_extension("html") == ".html"
 
 
 def test_export_markdown(tmp_path: Path, sample_history: list[dict[str, str]], sample_metadata: dict[str, Any]):
@@ -167,3 +169,39 @@ def test_export_empty_history(tmp_path: Path):
     assert output_file.exists()
     content = output_file.read_text(encoding="utf-8")
     assert "# IAS 对话记录" in content
+
+
+def test_export_html(tmp_path: Path, sample_history: list[dict[str, str]], sample_metadata: dict[str, Any]):
+    """测试 HTML 导出。"""
+    exporter = ConversationExporter()
+    exporter.set_history(sample_history)
+    exporter.set_metadata(sample_metadata)
+
+    output_file = tmp_path / "conversation.html"
+    exporter.export_html(output_file)
+
+    assert output_file.exists()
+    content = output_file.read_text(encoding="utf-8")
+
+    # 检查基本 HTML 结构
+    assert "<!DOCTYPE html>" in content
+    assert "<html" in content
+    assert "<head>" in content
+    assert "<body>" in content
+    assert "IAS 对话记录" in content
+    assert "👤" in content or "用户" in content
+    assert "🤖" in content or "IAS" in content
+    assert "开发一个计算器" in content
+
+
+def test_export_html_auto_format(tmp_path: Path, sample_history: list[dict[str, str]]):
+    """测试 HTML 自动格式选择。"""
+    exporter = ConversationExporter()
+    exporter.set_history(sample_history)
+
+    html_file = tmp_path / "out.html"
+    exporter.export(html_file, format="html")
+    assert html_file.exists()
+
+    content = html_file.read_text(encoding="utf-8")
+    assert "<!DOCTYPE html>" in content
