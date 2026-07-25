@@ -13,6 +13,7 @@ from typing import Any
 
 import httpx
 
+from ias.core.cache import get_cache
 from ias.core.exceptions import ProviderUnavailable
 from ias.providers.base import LLMProvider
 from ias.providers.messages import ChatMessage, LLMResponse, TokenUsage
@@ -35,6 +36,8 @@ class OpenAICompatibleProvider(LLMProvider):
         self._api_key_env = api_key_env
         self._api_key = os.environ.get(api_key_env, "") if api_key_env else ""
         self._timeout = timeout
+        self._cache_enabled = True  # 启用 LLM 缓存
+        logger.info(f"{name} Provider 初始化 (model={model}, timeout={timeout}s)")
 
     def is_configured(self) -> bool:
         return bool(self._api_key)
@@ -77,6 +80,26 @@ class OpenAICompatibleProvider(LLMProvider):
         response_format: str = "text",
         **kwargs: Any,
     ) -> LLMResponse:
+        # 构建缓存键
+        cache_key_data = {
+            "messages": [(m.role.value, m.content) for m in messages],
+            "model": model or self.default_model,
+            "temperature": temperature,
+            "response_format": response_format,
+        }
+
+        # 尝试从缓存获取
+        if self._cache_enabled:
+            cache = get_cache()
+            cached_response = cache.get(
+                json.dumps(cache_key_data, sort_keys=True, ensure_ascii=False),
+                provider=self.name,
+            )
+            if cached_response is not None:
+                logger.debug(f"[{self.name}] 使用缓存的 LLM 响应")
+                return cached_response
+
+        # 调用 API
         headers = self._headers()
         payload = self._payload(messages, model, temperature, response_format)
         async with httpx.AsyncClient(timeout=self._timeout) as client:
@@ -88,7 +111,7 @@ class OpenAICompatibleProvider(LLMProvider):
 
         choice = data["choices"][0]
         usage = data.get("usage", {})
-        return LLMResponse(
+        response = LLMResponse(
             content=choice["message"]["content"],
             usage=TokenUsage(
                 prompt_tokens=usage.get("prompt_tokens", 0),
@@ -99,6 +122,19 @@ class OpenAICompatibleProvider(LLMProvider):
             finish_reason=choice.get("finish_reason", "stop"),
             raw=data,
         )
+
+        # 缓存响应
+        if self._cache_enabled:
+            cache = get_cache()
+            cache.set(
+                json.dumps(cache_key_data, sort_keys=True, ensure_ascii=False),
+                response,
+                ttl=3600,  # 1小时 TTL
+                provider=self.name,
+            )
+            logger.debug(f"[{self.name}] LLM 响应已缓存")
+
+        return response
 
     async def stream(
         self,
