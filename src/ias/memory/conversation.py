@@ -5,6 +5,7 @@
 2. 会话管理（创建/切换/删除）
 3. 上下文压缩（长对话）
 4. 搜索历史对话
+5. 智能压缩策略
 """
 
 from __future__ import annotations
@@ -16,6 +17,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+from ias.memory.context_compressor import CompressionStrategy, ContextCompressor
 
 logger = logging.getLogger(__name__)
 
@@ -59,12 +62,18 @@ class ConversationStore:
             self._conn.row_factory = sqlite3.Row
             self._conn.execute("PRAGMA foreign_keys = ON")
             self._init_schema()
-            return
+        else:
+            self._db_path = Path(db_path).expanduser().resolve()
+            self._db_path.parent.mkdir(parents=True, exist_ok=True)
+            self._conn: sqlite3.Connection | None = None
+            self._init_database()
 
-        self._db_path = Path(db_path).expanduser().resolve()
-        self._db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._conn: sqlite3.Connection | None = None
-        self._init_database()
+        # 初始化上下文压缩器
+        self._compressor = ContextCompressor(
+            max_tokens=8000,
+            target_tokens=6000,
+            strategy=CompressionStrategy.IMPORTANCE,
+        )
 
     def _init_database(self):
         """初始化数据库 schema。"""

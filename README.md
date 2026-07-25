@@ -1,6 +1,6 @@
-# Industrial AI Agent Studio (IAS) v1.2.0
+# Industrial AI Agent Studio (IAS) v2.0.0
 
-[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](https://github.com/xiaowulai-s/AI_Agent/releases)
+[![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)](https://github.com/xiaowulai-s/AI_Agent/releases)
 [![Python](https://img.shields.io/badge/python-3.10--3.13-green.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://github.com/xiaowulai-s/AI_Agent)
