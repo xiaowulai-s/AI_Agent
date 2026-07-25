@@ -56,6 +56,7 @@ class AnthropicProvider(LLMProvider):
         """
         self.name = "anthropic"
         self.base_url = base_url.rstrip("/")
+        self.model = model
         self.default_model = model
         self._api_key_env = api_key_env
         self._api_key = os.environ.get(api_key_env, "")

@@ -89,6 +89,14 @@ class CausalReasoningEngine:
         self.dependency_graph = {}
         self.reverse_graph = {}
         self.analyzed_files = set()
+        self._module_to_file: dict[str, str] = {}
+
+        # 构建模块名到文件路径的映射
+        for file_path in codebase.keys():
+            module_name = Path(file_path).stem
+            self._module_to_file[module_name] = file_path
+            # 也添加完整文件名（不含扩展名）
+            self._module_to_file[Path(file_path).with_suffix("").name] = file_path
 
         for file_path, content in codebase.items():
             self._analyze_file(file_path, content)
@@ -96,9 +104,11 @@ class CausalReasoningEngine:
         # 构建反向图（谁依赖我）
         for source, targets in self.dependency_graph.items():
             for target in targets:
-                if target not in self.reverse_graph:
-                    self.reverse_graph[target] = set()
-                self.reverse_graph[target].add(source)
+                # 将模块名转换为文件路径
+                target_file = self._module_to_file.get(target, target)
+                if target_file not in self.reverse_graph:
+                    self.reverse_graph[target_file] = set()
+                self.reverse_graph[target_file].add(source)
 
         logger.info(f"依赖图构建完成: {len(self.dependency_graph)} 个文件, "
                      f"{sum(len(v) for v in self.dependency_graph.values())} 条依赖")

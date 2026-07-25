@@ -109,6 +109,13 @@ def classify_error(error: Exception) -> ErrorCategory:
     Returns:
         错误类别
     """
+    # 首先检查特定异常类型
+    if isinstance(error, SyntaxError):
+        return ErrorCategory.NON_RETRYABLE
+
+    if isinstance(error, (IndentationError, NameError, ImportError, AttributeError)):
+        return ErrorCategory.NON_RETRYABLE
+
     error_msg = str(error).lower()
 
     # 可重试错误
@@ -124,15 +131,22 @@ def classify_error(error: Exception) -> ErrorCategory:
     if "rate limit" in error_msg or "too many requests" in error_msg:
         return ErrorCategory.RETRYABLE
 
-    # 用户错误
+    # 永久性错误（不应重试）
+    if "permanent" in error_msg or "fatal" in error_msg or "critical" in error_msg:
+        return ErrorCategory.NON_RETRYABLE
+
+    # 用户错误（排除语法相关和永久性错误）
     if "invalid" in error_msg or "validation" in error_msg:
+        # 但排除语法错误
+        if "syntax" in error_msg or "indentation" in error_msg:
+            return ErrorCategory.NON_RETRYABLE
         return ErrorCategory.USER_ERROR
 
     if "permission" in error_msg or "unauthorized" in error_msg:
         return ErrorCategory.USER_ERROR
 
-    # 默认：不可重试
-    return ErrorCategory.NON_RETRYABLE
+    # 默认：可重试（保守策略：允许重试未知错误）
+    return ErrorCategory.RETRYABLE
 
 
 def calculate_delay(attempt: int, config: RetryConfig) -> float:
@@ -186,6 +200,11 @@ async def with_retry(
             return await factory()
         except Exception as e:
             last_exc = e
+            # 检查是否是不可重试的错误（包括用户错误）
+            error_category = classify_error(e)
+            if error_category in (ErrorCategory.NON_RETRYABLE, ErrorCategory.USER_ERROR):
+                # 不可重试的错误立即抛出
+                raise
             if attempt < max_attempts - 1:
                 await asyncio.sleep(backoff_base * (2**attempt))
     assert last_exc is not None
@@ -229,9 +248,9 @@ async def retry_with_config(
             last_error = e
             error_category = classify_error(e)
 
-            # 不可重试的错误直接失败
-            if error_category == ErrorCategory.NON_RETRYABLE:
-                logger.warning(f"不可重试错误（尝试 {attempt}/{config.max_attempts}）: {e}")
+            # 不可重试的错误（包括用户错误）直接失败
+            if error_category in (ErrorCategory.NON_RETRYABLE, ErrorCategory.USER_ERROR):
+                logger.warning(f"不可重试错误（{error_category.value}，尝试 {attempt}/{config.max_attempts}）: {e}")
                 return RetryResult(
                     success=False,
                     error=e,
@@ -240,16 +259,17 @@ async def retry_with_config(
                     total_time=time.time() - start_time,
                 )
 
-            # 记录尝试
-            delay = calculate_delay(attempt, config)
-            attempt_history.append(
-                RetryAttempt(
-                    attempt=attempt,
-                    timestamp=time.time(),
-                    delay=delay,
-                    error=str(e),
+            # 记录尝试（只记录非最后一次失败的尝试，因为最后一次会返回结果）
+            if attempt < config.max_attempts:
+                delay = calculate_delay(attempt, config)
+                attempt_history.append(
+                    RetryAttempt(
+                        attempt=attempt,
+                        timestamp=time.time(),
+                        delay=delay,
+                        error=str(e),
+                    )
                 )
-            )
 
             # 最后一次尝试，不再重试
             if attempt >= config.max_attempts:

@@ -85,12 +85,12 @@ class TestAnthropicProvider:
 
     def test_convert_messages_system(self):
         """测试系统消息转换。"""
-        from ias.providers.messages import ChatMessage, MessageRole
+        from ias.providers.messages import ChatMessage, Role
 
         messages = [
-            ChatMessage(role=MessageRole.SYSTEM, content="You are a helpful assistant."),
-            ChatMessage(role=MessageRole.USER, content="Hello"),
-            ChatMessage(role=MessageRole.ASSISTANT, content="Hi there!"),
+            ChatMessage(role=Role.SYSTEM, content="You are a helpful assistant."),
+            ChatMessage(role=Role.USER, content="Hello"),
+            ChatMessage(role=Role.ASSISTANT, content="Hi there!"),
         ]
 
         provider = AnthropicProvider()
@@ -104,10 +104,10 @@ class TestAnthropicProvider:
 
     def test_convert_messages_no_system(self):
         """测试无系统消息转换。"""
-        from ias.providers.messages import ChatMessage, MessageRole
+        from ias.providers.messages import ChatMessage, Role
 
         messages = [
-            ChatMessage(role=MessageRole.USER, content="Hello"),
+            ChatMessage(role=Role.USER, content="Hello"),
         ]
 
         provider = AnthropicProvider()
